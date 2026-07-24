@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'login_page.dart';
 import 'attendance_page.dart';
 import 'history_page.dart';
-import 'hr_review_page.dart';
 import 'qr_page.dart';
-
+import 'package:flutter_app/api_config.dart';
 class DashboardPage extends StatefulWidget {
   final String tckn;
   final String name;
@@ -41,10 +41,6 @@ class _DashboardPageState extends State<DashboardPage> {
       HistoryPage(
         tckn: widget.tckn,
       ),
-      if (widget.role.trim().toLowerCase() == "admin")
-         HRReviewPage(
-          adminId: widget.userId,
-         ),
     ];
 
     final List<BottomNavigationBarItem> navItems = [
@@ -60,11 +56,6 @@ class _DashboardPageState extends State<DashboardPage> {
         icon: Icon(Icons.event_note),
         label: "Geçmiş",
       ),
-      if (widget.role.trim().toLowerCase() == "admin")
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.groups),
-          label: "İK",
-        ),
     ];
 
     return Scaffold(
@@ -100,7 +91,27 @@ class DashboardHome extends StatefulWidget {
 }
 
 class _DashboardHomeState extends State<DashboardHome> {
-  final String baseUrl = "http://192.168.1.184:8000";
+  
+
+  Future<void> logout() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  await prefs.remove("loggedIn");
+  await prefs.remove("tckn");
+  await prefs.remove("name");
+  await prefs.remove("role");
+  await prefs.remove("userId");
+
+  if (!mounted) return;
+
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const LoginPage(),
+    ),
+    (route) => false,
+  );
+}
 
   bool isLoading = true;
   String checkIn = "--";
@@ -118,7 +129,7 @@ class _DashboardHomeState extends State<DashboardHome> {
   Future<void> fetchDashboard() async {
     try {
       final response = await http
-          .get(Uri.parse("$baseUrl/dashboard/${widget.tckn}"))
+          .get(Uri.parse("${ApiConfig.baseUrl}/dashboard/${widget.tckn}"))
           .timeout(const Duration(seconds: 10));
 
       final data = jsonDecode(response.body);
@@ -178,14 +189,7 @@ class _DashboardHomeState extends State<DashboardHome> {
               ),
               child: IconButton(
                 tooltip: "Çıkış Yap",
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginPage(),
-                    ),
-                  );
-                },
+                onPressed: logout,
                 icon: const Icon(
                   Icons.logout_rounded,
                   color: Colors.red,

@@ -43,3 +43,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Python gereksiz dosyaları
+__pycache__/
+*.pyc
+.venv/
+
+# Flutter gereksiz dosyaları
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Editör klasörleri
+.vscode/
+.idea/
+
+# Gizli ayarlar
+.env
+
+# Personel fotoğrafları
+backend/uploads/

@@ -1,9 +1,7 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
-class AttendancePage extends StatefulWidget {
+import 'package:flutter_app/api_config.dart';class AttendancePage extends StatefulWidget {
   final String tckn;
 
   const AttendancePage({
@@ -16,7 +14,7 @@ class AttendancePage extends StatefulWidget {
 }
 
 class _AttendancePageState extends State<AttendancePage> {
-  final String baseUrl = "http://192.168.1.184:8000";
+ 
 
   bool isLoading = true;
   List movements = [];
@@ -31,7 +29,7 @@ class _AttendancePageState extends State<AttendancePage> {
   Future<void> fetchMovements() async {
     try {
       final response = await http
-          .get(Uri.parse("$baseUrl/movements/${widget.tckn}"))
+          .get(Uri.parse("${ApiConfig.baseUrl}/movements/${widget.tckn}"))
           .timeout(const Duration(seconds: 10));
 
       final data = jsonDecode(response.body);

@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
-class HistoryPage extends StatefulWidget {
+import 'package:flutter_app/api_config.dart';class HistoryPage extends StatefulWidget {
   final String tckn;
 
   const HistoryPage({
@@ -16,7 +15,7 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  final String baseUrl = "http://192.168.1.184:8000";
+  
 
   bool isLoading = true;
   String? errorMessage;
@@ -31,7 +30,7 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> fetchHistory() async {
     try {
       final response = await http
-          .get(Uri.parse("$baseUrl/history/${widget.tckn}"))
+          .get(Uri.parse("${ApiConfig.baseUrl}/history/${widget.tckn}"))
           .timeout(const Duration(seconds: 10));
 
       final data = jsonDecode(response.body);

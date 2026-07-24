@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-
+import 'package:flutter_app/api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:qr_flutter/qr_flutter.dart';
@@ -24,7 +24,7 @@ class _QRPageState extends State<QRPage> {
   String? errorMessage;
   Timer? timer;
 
-  final String baseUrl = "http://192.168.1.184:8000"; // kendi IP adresinle değiştir
+  
 
   @override
   void initState() {
@@ -43,7 +43,7 @@ class _QRPageState extends State<QRPage> {
 
     try {
       final response = await http.post(
-        Uri.parse("$baseUrl/generate-qr"),
+        Uri.parse("${ApiConfig.baseUrl}/generate-qr"),
         headers: {
           "Content-Type": "application/json",
         },

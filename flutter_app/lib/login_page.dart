@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'admin_dashboard_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -19,64 +20,122 @@ class _LoginPageState extends State<LoginPage> {
   bool obscurePassword = true;
 
   Future<void> login() async {
-  setState(() {
-    isLoading = true;
-  });
+    final String tckn = tcController.text.trim();
+    final String password = passwordController.text.trim();
 
-  try {
-    final response = await http.post(
-      Uri.parse("http://192.168.1.184:8000/login"),
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: jsonEncode({
-        "tckn": tcController.text.trim(),
-        "password": passwordController.text.trim(),
-      }),
-    ).timeout(const Duration(seconds: 10));
-
-    final data = jsonDecode(response.body);
-    final int userId = data["user_id"];
-
-    if (!mounted) return;
-
-    if (data["status"] == "success") {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => DashboardPage(
-            tckn: data["tckn"].toString(),
-            name: data["name"].toString(),
-            role: data["role"].toString(),
-            userId: userId,
-          ),
-        ),
-      );
-    } else {
+    if (tckn.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(data["message"] ?? "Giriş başarısız"),
+        const SnackBar(
+          content: Text("TC kimlik numarası ve şifre boş bırakılamaz."),
           backgroundColor: Colors.red,
         ),
       );
+      return;
     }
-  } catch (e) {
-    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Sunucuya bağlanılamadı: $e"),
-        backgroundColor: Colors.red,
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse("http://192.168.1.184:8000/login"),
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: jsonEncode({
+              "tckn": tckn,
+              "password": password,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final data = jsonDecode(response.body);
+
+      if (data["status"] == "success") {
+        final int userId = int.parse(data["user_id"].toString());
+        final String returnedTckn =
+            data["tckn"]?.toString() ?? tckn;
+        final String name =
+            data["name"]?.toString() ?? "";
+        final String role =
+            data["role"]?.toString() ?? "";
+
+        final prefs = await SharedPreferences.getInstance();
+
+        await prefs.setBool("loggedIn", true);
+        await prefs.setString("tckn", returnedTckn);
+        await prefs.setString("name", name);
+        await prefs.setString("role", role);
+        await prefs.setInt("userId", userId);
+
+        if (!mounted) return;
+
+final normalizedRole = role.trim().toLowerCase();
+
+if (normalizedRole == 'branchmanager') {
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (context) => DashboardPage(
+        tckn: tckn,
+        name: name,
+        role:role,
+        userId: userId,
       ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        isLoading = false;
-      });
+    ),
+  );
+} else {
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (context) => DashboardPage(
+        tckn: returnedTckn,
+        name: name,
+        role: role,
+        userId: userId,
+      ),
+    ),
+  );
+}
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data["message"]?.toString() ?? "Giriş başarısız",
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Sunucuya bağlanılamadı: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
-}
+
+  @override
+  void dispose() {
+    tcController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -84,9 +143,9 @@ class _LoginPageState extends State<LoginPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-  constraints: BoxConstraints(
-    minHeight: MediaQuery.of(context).size.height - 48,
-  ),
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height - 48,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -163,12 +222,12 @@ class _LoginPageState extends State<LoginPage> {
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-      backgroundColor: Colors.blue,
-      foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-    ),
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: isLoading ? null : login,
                     child: isLoading
                         ? const SizedBox(
@@ -196,3 +255,4 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
+
